@@ -1,8 +1,17 @@
 # imports FastAPI class from fastapi package 
 from fastapi import FastAPI
 
+import models
+from database import engine
+from routers import auth, posts
+
+models.Base.metadata.create_all(bind=engine)
+
 # ini' reference variable 'app' with a ref to FastAPI obj'
 app = FastAPI()
+
+app.include_router(auth.router, prefix="/auth")
+app.include_router(posts.router, prefix="/posts")
 
 
 # get meth' provided by FastAPI class
