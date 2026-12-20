@@ -70,6 +70,7 @@ def build_post_response(post, db, now):
         models.PostTopic.post_id == post.id
     ).all()
 
+    counts = reaction_counts(post.id, db)
     return {
         "id": post.id,
         "author": author.email,
@@ -79,9 +80,9 @@ def build_post_response(post, db, now):
         "created_at": post.created_at.replace(tzinfo=timezone.utc),
         "expires_at": post.expires_at.replace(tzinfo=timezone.utc),
         "status": "Expired" if now >= post.expires_at else "Live",
-        "like_count": 0,
-        "dislike_count": 0,
-        "comments": []
+        "like_count": counts["like_count"],
+        "dislike_count": counts["dislike_count"],
+        "comments": get_comments(post.id, db)
     }
 
 @router.get("/{post_id}", response_model=schemas.PostResponse)
@@ -126,3 +127,124 @@ def get_posts(
     posts = query.all()
 
     return [build_post_response(post, db, now) for post in posts]
+
+def reaction_counts(post_id, db):
+    likes = db.query(models.Reaction).filter(
+        models.Reaction.post_id == post_id,
+        models.Reaction.value == "like"
+    ).count()
+
+    dislikes = db.query(models.Reaction).filter(
+        models.Reaction.post_id == post_id,
+        models.Reaction.value == "dislike"
+    ).count()
+
+    return {
+        "like_count": likes,
+        "dislike_count": dislikes
+    }
+
+@router.put("/{post_id}/reaction", response_model=schemas.ReactionResponse)
+def set_reaction(
+    post_id: int,
+    reaction_data: schemas.ReactionCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    post = db.query(models.Post).filter(
+        models.Post.id == post_id
+    ).first()
+
+    if post is None:
+        raise HTTPException(status_code=404, detail="Post not found")
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    if now >= post.expires_at:
+        raise HTTPException(status_code=409, detail="Post has expired")
+
+    if post.author_id == current_user.id:
+        raise HTTPException(status_code=403, detail="Cannot react to own post")
+
+    reaction = db.query(models.Reaction).filter(
+        models.Reaction.post_id == post_id,
+        models.Reaction.user_id == current_user.id
+    ).first()
+
+    if reaction is None:
+        reaction = models.Reaction(
+            post_id=post_id,
+            user_id=current_user.id,
+            value=reaction_data.value
+        )
+
+        db.add(reaction)
+
+    else:
+        reaction.value = reaction_data.value
+
+    db.commit()
+
+    return reaction_counts(post_id, db)
+
+@router.post(
+    "/{post_id}/comments",
+    response_model=schemas.CommentResponse,
+    status_code=201
+)
+def create_comment(
+    post_id: int,
+    comment_data: schemas.CommentCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user)
+):
+    post = db.query(models.Post).filter(
+        models.Post.id == post_id
+    ).first()
+
+    if post is None:
+        raise HTTPException(status_code=404, detail="Post not found")
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    if now >= post.expires_at:
+        raise HTTPException(status_code=409, detail="Post has expired")
+
+    comment = models.Comment(
+        post_id=post_id,
+        author_id=current_user.id,
+        body=comment_data.body,
+        created_at=now
+    )
+
+    db.add(comment)
+    db.commit()
+    db.refresh(comment)
+
+    return {
+        "id": comment.id,
+        "author": current_user.email,
+        "body": comment.body,
+        "created_at": comment.created_at.replace(tzinfo=timezone.utc)
+    }
+
+def get_comments(post_id, db):
+    comments = db.query(models.Comment).filter(
+        models.Comment.post_id == post_id
+    ).order_by(models.Comment.id).all()
+
+    results = []
+
+    for comment in comments:
+        author = db.query(models.User).filter(
+            models.User.id == comment.author_id
+        ).first()
+
+        results.append({
+            "id": comment.id,
+            "author": author.email,
+            "body": comment.body,
+            "created_at": comment.created_at.replace(tzinfo=timezone.utc)
+        })
+
+    return results
