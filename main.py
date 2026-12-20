@@ -8,7 +8,7 @@ from routers import auth, posts, topics
 def create_app(database_engine=engine):
     models.Base.metadata.create_all(bind=database_engine)
 
-    app = FastAPI()
+    app = FastAPI(title="Piazza API", version="1.0.01")
 
     app.include_router(auth.router, prefix="/auth")
     app.include_router(posts.router, prefix="/posts")

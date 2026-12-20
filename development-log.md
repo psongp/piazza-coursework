@@ -136,3 +136,33 @@ sha256:2c0d7f72de739a1ae5e19304d176740174f0840206232481c47d514a59d7bbfc
 Sources and assistance:
 - ACC Week 6 teaching materials.
 - ChatGPT: deployment guidance, debugging and verification.
+
+## Milestone 5 - Kubernetes Deployment
+
+Date: 20 December 2026
+
+Work completed:
+- Created a single-node GKE cluster.
+- Deployed Piazza with one replica and the Recreate strategy.
+- Configured a LoadBalancer Service, ConfigMap, Secret and PVC.
+- Verified the API through the external Service address.
+- Created a post and deleted the original application Pod.
+- Retrieved the same post from the replacement Pod.
+- Published and deployed version 1.0.1 with updated API metadata.
+- Verified that the stored post remained accessible.
+- Removed the coursework cloud resources after verification.
+
+Results:
+- Original Pod replaced successfully.
+- PVC and stored post retained during replacement and update.
+- All 14 local automated tests passed after the version change.
+
+Image:
+awesomeisawesome/piazza:1.0.1
+
+Digest:
+sha256:90bd170a7aea0f5b7a06d53e740ef901cd0fa8aaf09378185f7ef48f30ec72ea
+
+Sources and assistance:
+- ACC Kubernetes teaching materials.
+- ChatGPT: deployment guidance, debugging and verification.
