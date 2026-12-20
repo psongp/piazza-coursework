@@ -109,3 +109,30 @@ Evidence:
 Sources and assistance:
 - ACC teaching materials.
 - ChatGPT: guidance on test implementation, code refactoring, debugging and verification.
+
+## Milestone 4 - Containerisation and VM Deployment
+
+Date: 20 December 2026
+
+Work completed:
+- Created a Dockerfile, .dockerignore and example configuration.
+- Built and tested the Docker image locally.
+- Configured persistent database storage using a Docker volume.
+- Published version 1.0.0 to Docker Hub.
+- Deployed the published image to the GCP lab-5 VM.
+- Verified external API access from Google Cloud Shell.
+
+Issues encountered:
+- Initial external requests from the Legion timed out.
+- Verified Docker port binding and GCP firewall configuration.
+- Successfully accessed the VM after allowing the Cloud Shell source IP.
+
+Image:
+awesomeisawesome/piazza:1.0.0
+
+Digest:
+sha256:2c0d7f72de739a1ae5e19304d176740174f0840206232481c47d514a59d7bbfc
+
+Sources and assistance:
+- ACC Week 6 teaching materials.
+- ChatGPT: deployment guidance, debugging and verification.
