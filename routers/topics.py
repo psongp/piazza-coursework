@@ -9,6 +9,8 @@ from database import get_db
 from security import get_current_user
 from routers.posts import build_post_response, reaction_counts
 
+import rules
+
 router = APIRouter()
 
 
@@ -18,7 +20,7 @@ def most_active(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user)
 ):
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = rules.utc_now().replace(tzinfo=None)
 
     posts = db.query(models.Post).join(models.PostTopic).filter(
         models.PostTopic.topic == topic,
@@ -29,14 +31,16 @@ def most_active(
     ).all()
 
     most_active_post = None
-    highest_activity = -1
+    best_rank = None
 
     for post in posts:
         counts = reaction_counts(post.id, db)
         activity = counts["like_count"] + counts["dislike_count"]
 
-        if activity > highest_activity:
-            highest_activity = activity
+        rank = rules.ranking_key(activity, post.created_at, post.id)
+
+        if best_rank is None or rank > best_rank:
+            best_rank = rank
             most_active_post = post
 
     if most_active_post is None:

@@ -9,6 +9,8 @@ import schemas
 from database import get_db
 from security import get_current_user
 
+import rules
+
 router = APIRouter()
 
 
@@ -18,7 +20,7 @@ def create_post(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user)
 ):
-    created_at = datetime.now(timezone.utc)
+    created_at = rules.utc_now()
     expires_at = post_data.expires_at.astimezone(timezone.utc)
 
     if expires_at <= created_at:
@@ -79,7 +81,7 @@ def build_post_response(post, db, now):
         "topics": [item.topic for item in post_topics],
         "created_at": post.created_at.replace(tzinfo=timezone.utc),
         "expires_at": post.expires_at.replace(tzinfo=timezone.utc),
-        "status": "Expired" if now >= post.expires_at else "Live",
+        "status": "Expired" if rules.is_expired(post.expires_at, now) else "Live",
         "like_count": counts["like_count"],
         "dislike_count": counts["dislike_count"],
         "comments": get_comments(post.id, db)
@@ -98,7 +100,7 @@ def get_post(
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = rules.utc_now().replace(tzinfo=None)
 
     return build_post_response(post, db, now)
 
@@ -109,7 +111,7 @@ def get_posts(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user)
 ):
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = rules.utc_now().replace(tzinfo=None)
 
     query = db.query(models.Post)
 
@@ -158,9 +160,9 @@ def set_reaction(
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = rules.utc_now().replace(tzinfo=None)
 
-    if now >= post.expires_at:
+    if rules.is_expired(post.expires_at, now):
         raise HTTPException(status_code=409, detail="Post has expired")
 
     if post.author_id == current_user.id:
@@ -171,7 +173,11 @@ def set_reaction(
         models.Reaction.user_id == current_user.id
     ).first()
 
-    if reaction is None:
+    previous = None if reaction is None else reaction.value
+
+    action = rules.reaction_action(previous, reaction_data.value)
+
+    if action == "create":
         reaction = models.Reaction(
             post_id=post_id,
             user_id=current_user.id,
@@ -180,7 +186,7 @@ def set_reaction(
 
         db.add(reaction)
 
-    else:
+    elif action == "replace":
         reaction.value = reaction_data.value
 
     db.commit()
@@ -205,9 +211,9 @@ def create_comment(
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = rules.utc_now().replace(tzinfo=None)
 
-    if now >= post.expires_at:
+    if rules.is_expired(post.expires_at, now):
         raise HTTPException(status_code=409, detail="Post has expired")
 
     comment = models.Comment(

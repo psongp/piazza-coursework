@@ -83,3 +83,29 @@ Remaining work:
 - Docker containerisation and VM deployment.
 - Kubernetes deployment and persistence verification.
 - Technical report.
+
+## Milestone 3 - Automated Testing
+
+Date: 20 December 2026
+
+Work completed:
+- Implemented pytest unit and API integration tests.
+- Configured isolated temporary SQLite databases.
+- Covered required scenarios TC01-TC20.
+- Introduced a controllable clock for deterministic expiry testing.
+- Refactored business rules to support direct unit testing.
+- Verified database persistence across application recreation.
+
+Results:
+- 11 API integration tests passed.
+- 3 unit tests passed.
+- No failed or skipped tests.
+- One non-blocking httpx deprecation warning.
+
+Evidence:
+- test-matrix.md
+- evidence/03-testing/pytest-results.txt
+
+Sources and assistance:
+- ACC teaching materials.
+- ChatGPT: guidance on test implementation, code refactoring, debugging and verification.
