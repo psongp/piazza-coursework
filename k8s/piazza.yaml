@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: piazza-config
+data:
+  DATABASE_URL: sqlite:////data/piazza.db
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: piazza-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: standard-rwo
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: piazza
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: piazza
+  template:
+    metadata:
+      labels:
+        app: piazza
+    spec:
+      containers:
+        - name: piazza
+          image: awesomeisawesome/piazza:1.0.0
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: piazza-config
+            - secretRef:
+                name: piazza-secret
+          volumeMounts:
+            - name: piazza-storage
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+      volumes:
+        - name: piazza-storage
+          persistentVolumeClaim:
+            claimName: piazza-pvc
